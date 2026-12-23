@@ -1,6 +1,9 @@
 package com.rapid7.armor.write.component;
 
+import java.io.Serial;
+
 public class EntityIndexVariableWidthException extends RuntimeException {
+  @Serial
   private static final long serialVersionUID = 547001677457306098L;
   private int recordSize;
   private int size;

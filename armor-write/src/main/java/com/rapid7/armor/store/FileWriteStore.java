@@ -25,7 +25,6 @@ import java.io.InputStream;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -64,7 +63,7 @@ public class FileWriteStore implements WriteStore {
   public List<ShardId> findShardIds(String tenant, String table, Interval interval, Instant timestamp, String columnId) {
     List<ShardId> shardIds = new ArrayList<>();
     for (ShardId shardId : findShardIds(tenant, table, interval, timestamp)) {
-      Path currentPath = Paths.get(resolveCurrentPath(shardId));
+      Path currentPath = Path.of(resolveCurrentPath(shardId));
       try (DirectoryStream<Path> stream = Files.newDirectoryStream(currentPath)) {
         for (Path path : stream) {
           if (!Files.isDirectory(path)) {
@@ -81,7 +80,7 @@ public class FileWriteStore implements WriteStore {
 
   @Override
   public List<ShardId> findShardIds(String tenant, String table, Interval interval, Instant timestamp) {
-    Path searchPath = basePath.resolve(Paths.get(tenant, table, interval.getInterval(), interval.getIntervalStart(timestamp)));
+    Path searchPath = basePath.resolve(Path.of(tenant, table, interval.getInterval(), interval.getIntervalStart(timestamp)));
     Set<ShardId> fileList = new HashSet<>();
     try (DirectoryStream<Path> stream = Files.newDirectoryStream(searchPath)) {
       for (Path path : stream) {
@@ -103,7 +102,7 @@ public class FileWriteStore implements WriteStore {
 
   @Override
   public void saveColumn(ArmorXact armorTransaction, ColumnShardId columnShardId, int byteSize, InputStream inputStream) {
-    Path shardIdPath = basePath.resolve(Paths.get(columnShardId.getShardId().shardIdPath(), armorTransaction.getTarget(), columnShardId.getColumnId().fullName()));
+    Path shardIdPath = basePath.resolve(Path.of(columnShardId.getShardId().shardIdPath(), armorTransaction.getTarget(), columnShardId.getColumnId().fullName()));
     try {
       Files.createDirectories(shardIdPath.getParent());
       long copied = Files.copy(inputStream, shardIdPath, REPLACE_EXISTING);
@@ -125,7 +124,7 @@ public class FileWriteStore implements WriteStore {
         throw new RuntimeException(ioe);
       }
     }
-    Path shardIdPath = basePath.resolve(Paths.get(currentPath, columnShardId.getColumnId().fullName()));
+    Path shardIdPath = basePath.resolve(Path.of(currentPath, columnShardId.getColumnId().fullName()));
     try {
       if (!Files.exists(shardIdPath)) {
         Files.createDirectories(shardIdPath.getParent());
@@ -143,7 +142,7 @@ public class FileWriteStore implements WriteStore {
     String currentPath = resolveCurrentPath(shardId);
     if (currentPath == null)
       return new ArrayList<>();
-    Path target = Paths.get(currentPath);
+    Path target = Path.of(currentPath);
     Set<ColumnId> fileList = new HashSet<>();
     try {
       Files.createDirectories(target);
@@ -171,7 +170,7 @@ public class FileWriteStore implements WriteStore {
     List<ColumnId> columnIds = getColumnIds(shardId);
     List<ColumnFileWriter> writers = new ArrayList<>();
     for (ColumnId columnId : columnIds) {
-      Path shardIdPath = basePath.resolve(Paths.get(currentPath, columnId.fullName()));
+      Path shardIdPath = basePath.resolve(Path.of(currentPath, columnId.fullName()));
       try {
         if (Files.exists(shardIdPath)) {
           ColumnFileWriter writer = new ColumnFileWriter(new DataInputStream(Files.newInputStream(shardIdPath, StandardOpenOption.READ)), new ColumnShardId(shardId, columnId));
@@ -223,7 +222,7 @@ public class FileWriteStore implements WriteStore {
     String currentPath = resolveCurrentPath(shardId);
     if (currentPath == null)
       return null;
-    Path shardIdPath = basePath.resolve(Paths.get(currentPath, Constants.SHARD_METADATA + ".armor"));
+    Path shardIdPath = basePath.resolve(Path.of(currentPath, Constants.SHARD_METADATA + ".armor"));
     if (!Files.exists(shardIdPath))
       return null;
     try {
@@ -237,7 +236,7 @@ public class FileWriteStore implements WriteStore {
   @Override
   public void saveShardMetadata(ArmorXact transaction, ShardMetadata shardMetadata) {
     ShardId shardId = shardMetadata.getShardId();
-    Path shardIdPath = basePath.resolve(Paths.get(shardId.shardIdPath(), transaction.getTarget(), Constants.SHARD_METADATA + ".armor"));
+    Path shardIdPath = basePath.resolve(Path.of(shardId.shardIdPath(), transaction.getTarget(), Constants.SHARD_METADATA + ".armor"));
     try {
       Files.createDirectories(shardIdPath.getParent());
       byte[] payload = OBJECT_MAPPER.writeValueAsBytes(shardMetadata);
@@ -253,17 +252,17 @@ public class FileWriteStore implements WriteStore {
       return;
     }
 
-    File shardIdDstDirectory = new File(basePath.resolve(Paths.get(shardIdDst.shardIdPath())).toString());
+    File shardIdDstDirectory = new File(basePath.resolve(Path.of(shardIdDst.shardIdPath())).toString());
     if (shardIdDstDirectory.exists()) {
       return;
     }
 
-    File shardIdSrcDirectory = new File(basePath.resolve(Paths.get(shardIdSrc.shardIdPath())).toString());
+    File shardIdSrcDirectory = new File(basePath.resolve(Path.of(shardIdSrc.shardIdPath())).toString());
     if (!shardIdSrcDirectory.exists() || !shardIdSrcDirectory.isDirectory()) {
       return;
     }
 
-    File copying = new File(basePath.resolve(Paths.get(shardIdDst.shardIdPath(), "COPYING")).toString());
+    File copying = new File(basePath.resolve(Path.of(shardIdDst.shardIdPath(), "COPYING")).toString());
     try {
       Files.createDirectories(shardIdDstDirectory.toPath());
       copying.createNewFile();
@@ -291,7 +290,7 @@ public class FileWriteStore implements WriteStore {
         try {
           if (status == null || status.getPrevious() == null)
             return;
-          Path toDelete = basePath.resolve(Paths.get(shardId.shardIdPath(), status.getPrevious()));
+          Path toDelete = basePath.resolve(Path.of(shardId.shardIdPath(), status.getPrevious()));
           Files.walk(toDelete)
               .sorted(Comparator.reverseOrder())
               .map(Path::toFile)
@@ -310,7 +309,7 @@ public class FileWriteStore implements WriteStore {
   @Override
   public void rollback(ArmorXact transaction, ShardId shardId) {
     try {
-      Path toDelete = basePath.resolve(Paths.get(shardId.shardIdPath(), transaction.getTarget()));
+      Path toDelete = basePath.resolve(Path.of(shardId.shardIdPath(), transaction.getTarget()));
       Files.walk(toDelete)
           .sorted(Comparator.reverseOrder())
           .map(Path::toFile)
@@ -330,7 +329,7 @@ public class FileWriteStore implements WriteStore {
   public String saveError(ArmorXact transaction, ColumnShardId columnShardId, int size, InputStream inputStream, String error) {
 
     Path toDelete = basePath.resolve(
-        Paths.get(columnShardId.getTenant(), columnShardId.getTable(), columnShardId.getInterval(), columnShardId.getIntervalStart(), Integer.toString(columnShardId.getShardNum()), Constants.LAST_ERROR));
+        Path.of(columnShardId.getTenant(), columnShardId.getTable(), columnShardId.getInterval(), columnShardId.getIntervalStart(), Integer.toString(columnShardId.getShardNum()), Constants.LAST_ERROR));
     try {
       Files.walk(toDelete)
           .sorted(Comparator.reverseOrder())
@@ -341,7 +340,7 @@ public class FileWriteStore implements WriteStore {
       LOGGER.warn("Unable to previous shard version under {}", toDelete, ioe);
     }
 
-    Path shardIdPath = basePath.resolve(Paths.get(
+    Path shardIdPath = basePath.resolve(Path.of(
         columnShardId.getTenant(),
         columnShardId.getTable(),
         columnShardId.getInterval(),
@@ -374,7 +373,7 @@ public class FileWriteStore implements WriteStore {
   @Override
   public void deleteTenant(String tenant) {
     try {
-      Path toDelete = basePath.resolve(Paths.get(tenant));
+      Path toDelete = basePath.resolve(Path.of(tenant));
       Files.walk(toDelete)
           .sorted(Comparator.reverseOrder())
           .map(Path::toFile)
@@ -389,7 +388,7 @@ public class FileWriteStore implements WriteStore {
     String currentPath = resolveCurrentPath(columnShardId.getShardId());
     if (currentPath == null)
       return null;
-    Path shardIdPath = basePath.resolve(Paths.get(currentPath, columnShardId.getColumnId().fullName()));
+    Path shardIdPath = basePath.resolve(Path.of(currentPath, columnShardId.getColumnId().fullName()));
     try {
       if (!Files.exists(shardIdPath)) {
         return null;
@@ -407,11 +406,11 @@ public class FileWriteStore implements WriteStore {
     DistXactRecord status = getCurrentValues(shardId);
     if (status == null || status.getCurrent() == null)
       return null;
-    return basePath.resolve(Paths.get(shardId.shardIdPath(), status.getCurrent())).toString();
+    return basePath.resolve(Path.of(shardId.shardIdPath(), status.getCurrent())).toString();
   }
 
   private DistXactRecord getCurrentValues(String tenant, String table) {
-    Path searchPath = basePath.resolve(DistXactRecordUtil.buildCurrentMarker(Paths.get(tenant, table).toString()));
+    Path searchPath = basePath.resolve(DistXactRecordUtil.buildCurrentMarker(Path.of(tenant, table).toString()));
     if (!Files.exists(searchPath))
       return null;
     else {
@@ -424,7 +423,7 @@ public class FileWriteStore implements WriteStore {
   }
 
   private DistXactRecord getCurrentValues(ShardId shardId) {
-    Path searchPath = basePath.resolve(DistXactRecordUtil.buildCurrentMarker(Paths.get(shardId.shardIdPath()).toString()));
+    Path searchPath = basePath.resolve(DistXactRecordUtil.buildCurrentMarker(Path.of(shardId.shardIdPath()).toString()));
     if (!Files.exists(searchPath))
       return null;
     else {
@@ -437,7 +436,7 @@ public class FileWriteStore implements WriteStore {
   }
 
   public void saveCurrentValues(String tenant, String table, String current, String previous) {
-    Path searchPath = basePath.resolve(DistXactRecordUtil.buildCurrentMarker(Paths.get(tenant, table).toString()));
+    Path searchPath = basePath.resolve(DistXactRecordUtil.buildCurrentMarker(Path.of(tenant, table).toString()));
     try {
       Files.createDirectories(searchPath.getParent());
       HashMap<String, String> currentValues = new HashMap<>();
@@ -451,7 +450,7 @@ public class FileWriteStore implements WriteStore {
   }
 
   public void saveCurrentValues(ShardId shardId, DistXactRecord transaction) {
-    Path searchPath = basePath.resolve(DistXactRecordUtil.buildCurrentMarker(Paths.get(shardId.shardIdPath()).toString()));
+    Path searchPath = basePath.resolve(DistXactRecordUtil.buildCurrentMarker(Path.of(shardId.shardIdPath()).toString()));
     try {
       Files.createDirectories(searchPath.getParent());
       HashMap<String, Object> currentValues = new HashMap<>();
@@ -511,7 +510,7 @@ public class FileWriteStore implements WriteStore {
   @Override
   public void deleteTable(String tenant, String table) {
     try {
-      Path toDelete = basePath.resolve(Paths.get(tenant, table));
+      Path toDelete = basePath.resolve(Path.of(tenant, table));
       Files.walk(toDelete)
           .sorted(Comparator.reverseOrder())
           .map(Path::toFile)
@@ -524,7 +523,7 @@ public class FileWriteStore implements WriteStore {
   @Override
   public void deleteInterval(String tenant, String table, Interval interval) {
     try {
-      Path toDelete = basePath.resolve(Paths.get(tenant, table, interval.getInterval()));
+      Path toDelete = basePath.resolve(Path.of(tenant, table, interval.getInterval()));
       Files.walk(toDelete)
           .sorted(Comparator.reverseOrder())
           .map(Path::toFile)
@@ -537,7 +536,7 @@ public class FileWriteStore implements WriteStore {
   @Override
   public void deleteIntervalStart(String tenant, String table, Interval interval, String intervalStart) {
     try {
-      Path toDelete = basePath.resolve(Paths.get(tenant, table, interval.getInterval(), intervalStart));
+      Path toDelete = basePath.resolve(Path.of(tenant, table, interval.getInterval(), intervalStart));
       Files.walk(toDelete)
           .sorted(Comparator.reverseOrder())
           .map(Path::toFile)
@@ -549,26 +548,26 @@ public class FileWriteStore implements WriteStore {
 
   @Override
   public boolean intervalExists(String tenant, String table, Interval interval) {
-    Path intervalPath = basePath.resolve(Paths.get(tenant, table, interval.getInterval()));
+    Path intervalPath = basePath.resolve(Path.of(tenant, table, interval.getInterval()));
     return Files.exists(intervalPath);
   }
 
   @Override
   public boolean tableExists(String tenant, String table) {
-    Path intervalPath = basePath.resolve(Paths.get(tenant, table));
+    Path intervalPath = basePath.resolve(Path.of(tenant, table));
     return Files.exists(intervalPath);
   }
 
   @Override
   public boolean intervalStartExists(String tenant, String table, Interval interval, String intervalStart) {
-    Path intervalStartPath = basePath.resolve(Paths.get(tenant, table, interval.getInterval(), intervalStart));
+    Path intervalStartPath = basePath.resolve(Path.of(tenant, table, interval.getInterval(), intervalStart));
     return Files.exists(intervalStartPath);
   }
 
   @Override
   public boolean columnShardIdExists(ColumnShardId columnShardId) {
     String currentPath = resolveCurrentPath(columnShardId.getShardId());
-    Path shardIdPath = basePath.resolve(Paths.get(currentPath, columnShardId.getColumnId().fullName()));
+    Path shardIdPath = basePath.resolve(Path.of(currentPath, columnShardId.getColumnId().fullName()));
     return Files.exists(shardIdPath);
   }
 

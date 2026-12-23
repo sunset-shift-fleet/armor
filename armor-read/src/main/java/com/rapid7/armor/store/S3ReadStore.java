@@ -27,7 +27,7 @@ import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Paths;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -107,7 +107,7 @@ public class S3ReadStore implements ReadStore {
   public SlowArmorShardColumn getSlowArmorShard(ShardId shardId, String columnName) {
     List<ColumnId> columnIds = getColumnIds(shardId);
     Optional<ColumnId> option = columnIds.stream().filter(c -> c.getName().equals(columnName)).findFirst();
-    if (!option.isPresent())
+    if (option.isEmpty())
       return null;
     ColumnId cn = option.get();
     String shardIdPath = PathBuilder.buildPath(resolveCurrentPath(shardId), cn.fullName());
@@ -127,7 +127,7 @@ public class S3ReadStore implements ReadStore {
   public FastArmorShardColumn getFastArmorShard(ShardId shardId, String columnName) {
     List<ColumnId> columnIds = getColumnIds(shardId);
     Optional<ColumnId> option = columnIds.stream().filter(c -> c.getName().equals(columnName)).findFirst();
-    if (!option.isPresent())
+    if (option.isEmpty())
       return null;
     ColumnId cn = option.get();
     String shardIdPath = PathBuilder.buildPath(resolveCurrentPath(shardId), cn.fullName());
@@ -159,7 +159,7 @@ public class S3ReadStore implements ReadStore {
       ol = s3Client.listObjectsV2(lor);
       List<S3ObjectSummary> summaries = ol.getObjectSummaries();
       columnIds.addAll(summaries.stream()
-          .map(objectSummary -> Paths.get(objectSummary.getKey()).getFileName().toString().substring(1))
+          .map(objectSummary -> Path.of(objectSummary.getKey()).getFileName().toString().substring(1))
           .map(ColumnId::new)
           .collect(Collectors.toList())
       );
@@ -187,7 +187,7 @@ public class S3ReadStore implements ReadStore {
       ol = s3Client.listObjectsV2(lor);
       List<S3ObjectSummary> summaries = ol.getObjectSummaries();
       columnIds.addAll(summaries.stream()
-        .map(s -> Paths.get(s.getKey()).getFileName().toString())
+        .map(s -> Path.of(s.getKey()).getFileName().toString())
         .filter(n -> !n.contains(Constants.SHARD_METADATA))
         .map(ColumnId::new).collect(Collectors.toList()));
       lor.setContinuationToken(ol.getNextContinuationToken());
@@ -250,7 +250,7 @@ public class S3ReadStore implements ReadStore {
     do {
       result = s3Client.listObjectsV2(lor);
       for (S3ObjectSummary summary : result.getObjectSummaries()) {
-        orgs.add(Paths.get(summary.getKey()).getFileName().toString());
+        orgs.add(Path.of(summary.getKey()).getFileName().toString());
       }
       lor.setContinuationToken(result.getNextContinuationToken());
     } while (result.isTruncated());
@@ -307,7 +307,7 @@ public class S3ReadStore implements ReadStore {
   }
   
   private ShardId toShardId(String tenant, String table, Interval interval, Instant timestamp, String rawShard) {
-    String shardName = Paths.get(rawShard).getFileName().toString();
+    String shardName = Path.of(rawShard).getFileName().toString();
     int shardNum = Integer.parseInt(shardName);
     return ShardId.buildShardId(tenant, table, interval, timestamp, shardNum);
   }
@@ -422,7 +422,7 @@ public class S3ReadStore implements ReadStore {
       result = s3Client.listObjectsV2(lor);
       allPrefixes.addAll(
           result.getCommonPrefixes().stream()
-          .map(o -> Paths.get(o).getFileName().toString()).collect(Collectors.toList()));
+          .map(o -> Path.of(o).getFileName().toString()).collect(Collectors.toList()));
       lor.setContinuationToken(result.getNextContinuationToken());
     } while (result.isTruncated());
     return allPrefixes.stream().map(i -> Interval.toInterval(i)).filter(i -> i != null).collect(Collectors.toList());

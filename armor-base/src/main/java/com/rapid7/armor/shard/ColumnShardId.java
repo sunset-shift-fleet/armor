@@ -73,8 +73,7 @@ public class ColumnShardId {
     if (other == null)
       return false;
 
-    if (other instanceof ColumnShardId) {
-      ColumnShardId otherColumnShardId = (ColumnShardId) other;
+    if (other instanceof ColumnShardId otherColumnShardId) {
       return Objects.equals(shardId, otherColumnShardId.shardId) &&
           Objects.equals(columnId, otherColumnShardId.columnId);
     }

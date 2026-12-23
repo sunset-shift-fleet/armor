@@ -23,8 +23,8 @@ public class DistXactRecord {
     if (currentTime != null) {
         if (currentTime instanceof String)
             this.currentTime = Long.parseLong(currentTime.toString());
-        else if (currentTime instanceof Number)
-            this.currentTime = ((Number)currentTime).longValue();
+        else if (currentTime instanceof Number number)
+            this.currentTime = number.longValue();
           else
             throw new IllegalArgumentException("Only strings or numbers are accepted for current time");
     }
@@ -33,8 +33,8 @@ public class DistXactRecord {
     if (previousTime != null) {
         if (previousTime instanceof String)
           this.previousTime = Long.parseLong(previousTime.toString());
-        else if (previousTime instanceof Number)
-          this.previousTime = ((Number)previousTime).longValue();
+        else if (previousTime instanceof Number number1)
+          this.previousTime = number1.longValue();
         else
           throw new IllegalArgumentException("Only strings or numbers are accepted for previous time");
     }

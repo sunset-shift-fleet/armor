@@ -23,7 +23,6 @@ import java.nio.file.FileVisitor;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Instant;
@@ -52,7 +51,7 @@ public class FileReadStore implements ReadStore {
   public List<ShardId> findShardIds(String tenant, String table, Interval interval, Instant timestamp, String columnId) {
     List<ShardId> shardIds = new ArrayList<>();
     for (ShardId shardId : findShardIds(tenant, table, interval, timestamp)) {
-      Path shardIdPath = Paths.get(resolveCurrentPath(shardId));
+      Path shardIdPath = Path.of(resolveCurrentPath(shardId));
       try (DirectoryStream<Path> stream = Files.newDirectoryStream(shardIdPath)) {
         for (Path path : stream) {
           if (!Files.isDirectory(path)) {
@@ -69,7 +68,7 @@ public class FileReadStore implements ReadStore {
 
   @Override
   public List<ShardId> findShardIds(String tenant, String table, Interval interval, Instant timestamp) {
-    Path searchPath = basePath.resolve(Paths.get(tenant, table, interval.getInterval(), interval.getIntervalStart(timestamp)));
+    Path searchPath = basePath.resolve(Path.of(tenant, table, interval.getInterval(), interval.getIntervalStart(timestamp)));
     Set<ShardId> fileList = new HashSet<>();
     try (DirectoryStream<Path> stream = Files.newDirectoryStream(searchPath)) {
       for (Path path : stream) {
@@ -88,7 +87,7 @@ public class FileReadStore implements ReadStore {
 
   @Override
   public boolean shardIdExists(ShardId shardId) {
-    Path shardIdPath = basePath.resolve(Paths.get(shardId.shardIdPath()));
+    Path shardIdPath = basePath.resolve(Path.of(shardId.shardIdPath()));
     return Files.exists(shardIdPath);
   }
 
@@ -96,10 +95,10 @@ public class FileReadStore implements ReadStore {
   public SlowArmorShardColumn getSlowArmorShard(ShardId shardId, String columnName) {
     List<ColumnId> columnIds = getColumnIds(shardId);
     Optional<ColumnId> option = columnIds.stream().filter(c -> c.getName().equals(columnName)).findFirst();
-    if (!option.isPresent())
+    if (option.isEmpty())
       return null;
     ColumnId cn = option.get();
-    Path shardIdPath = Paths.get(resolveCurrentPath(shardId), cn.fullName());
+    Path shardIdPath = Path.of(resolveCurrentPath(shardId), cn.fullName());
     try {
       if (!Files.exists(shardIdPath)) {
         Files.createDirectories(shardIdPath.getParent());
@@ -115,7 +114,7 @@ public class FileReadStore implements ReadStore {
 
   @Override
   public List<ColumnId> getColumnIds(ShardId shardId) {
-    Path shardIdPath = Paths.get(resolveCurrentPath(shardId));
+    Path shardIdPath = Path.of(resolveCurrentPath(shardId));
     List<ColumnId> fileList = new ArrayList<>();
     try (DirectoryStream<Path> stream = Files.newDirectoryStream(shardIdPath)) {
       for (Path path : stream) {
@@ -134,10 +133,10 @@ public class FileReadStore implements ReadStore {
   public FastArmorShardColumn getFastArmorShard(ShardId shardId, String columnName) {
     List<ColumnId> columnIds = getColumnIds(shardId);
     Optional<ColumnId> option = columnIds.stream().filter(c -> c.getName().equals(columnName)).findFirst();
-    if (!option.isPresent())
+    if (option.isEmpty())
       return null;
     ColumnId cn = option.get();
-    Path shardIdPath = Paths.get(resolveCurrentPath(shardId), cn.fullName());
+    Path shardIdPath = Path.of(resolveCurrentPath(shardId), cn.fullName());
     if (!Files.exists(shardIdPath)) {
       return null;
     } else {
@@ -151,7 +150,7 @@ public class FileReadStore implements ReadStore {
 
   @Override
   public List<String> getTables(String tenant) {
-    Path tenantPath = basePath.resolve(Paths.get(tenant));
+    Path tenantPath = basePath.resolve(Path.of(tenant));
     List<String> tables = new ArrayList<>();
     try (DirectoryStream<Path> stream = Files.newDirectoryStream(tenantPath)) {
       for (Path path : stream) {
@@ -197,7 +196,7 @@ public class FileReadStore implements ReadStore {
     String currentPath = resolveCurrentPath(shardId);
     if (currentPath == null)
       return null;
-    Path shardIdPath = basePath.resolve(Paths.get(currentPath, Constants.SHARD_METADATA + ".armor"));
+    Path shardIdPath = basePath.resolve(Path.of(currentPath, Constants.SHARD_METADATA + ".armor"));
     if (!Files.exists(shardIdPath))
       return null;
     try {
@@ -212,11 +211,11 @@ public class FileReadStore implements ReadStore {
     DistXactRecord status = getCurrentValues(shardId);
     if (status == null || status.getCurrent() == null)
        return null;
-    return basePath.resolve(Paths.get(shardId.shardIdPath(),status.getCurrent())).toString();
+    return basePath.resolve(Path.of(shardId.shardIdPath(),status.getCurrent())).toString();
   }
   
   private DistXactRecord getCurrentValues(ShardId shardId) {
-    Path searchPath = basePath.resolve(DistXactRecordUtil.buildCurrentMarker(Paths.get(shardId.shardIdPath()).toString()));
+    Path searchPath = basePath.resolve(DistXactRecordUtil.buildCurrentMarker(Path.of(shardId.shardIdPath()).toString()));
     if (!Files.exists(searchPath))
       return null;
     else {
@@ -230,7 +229,7 @@ public class FileReadStore implements ReadStore {
 
   @Override
   public List<String> getIntervalStarts(String tenant, String table, Interval interval) {
-     Path searchPath =  basePath.resolve(Paths.get(tenant, table, interval.getInterval()));
+     Path searchPath =  basePath.resolve(Path.of(tenant, table, interval.getInterval()));
      List<String> intervalStarts = new ArrayList<>();
      try {
       Files.walkFileTree(searchPath, new FileVisitor<Path>() {
@@ -348,7 +347,7 @@ public class FileReadStore implements ReadStore {
 
   @Override
   public List<Interval> getIntervals(String tenant, String table) {
-    Path tablePath = basePath.resolve(Paths.get(tenant, table));
+    Path tablePath = basePath.resolve(Path.of(tenant, table));
     List<Interval> intervals = new ArrayList<>();
     try (DirectoryStream<Path> stream = Files.newDirectoryStream(tablePath)) {
       for (Path path : stream) {

@@ -2,9 +2,12 @@ package com.rapid7.armor.write;
 
 import com.rapid7.armor.entity.EntityRecord;
 import com.rapid7.armor.shard.ColumnShardId;
+
+import java.io.Serial;
 import java.util.List;
 
 public class EntityOffsetException extends RuntimeException {
+  @Serial
   private static final long serialVersionUID = 5901323390451574236L;
   private final ColumnShardId columnShardId;
   private final int cursor;

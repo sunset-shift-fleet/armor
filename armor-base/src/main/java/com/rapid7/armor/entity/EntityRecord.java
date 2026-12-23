@@ -163,8 +163,7 @@ public class EntityRecord {
   public boolean equals(Object other) {
     if (other == null)
       return false;
-    if (other instanceof EntityRecord) {
-      EntityRecord otherRecord = (EntityRecord) other;
+    if (other instanceof EntityRecord otherRecord) {
       return Objects.equals(entityId, otherRecord.entityId) &&
           Objects.equals(rowGroupOffset, otherRecord.rowGroupOffset) &&
           Objects.equals(valueLength, otherRecord.valueLength) &&

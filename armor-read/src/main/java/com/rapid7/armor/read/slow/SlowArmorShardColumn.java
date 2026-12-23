@@ -288,8 +288,8 @@ public class SlowArmorShardColumn extends BaseArmorShardColumn {
   }
 
   private Integer resolveEntity(Object entityid) {
-    if (entityid instanceof String) {
-      return entityDictionaryReader.getSurrogate((String) entityid);
+    if (entityid instanceof String string) {
+      return entityDictionaryReader.getSurrogate(string);
     }
     return (Integer) entityid;
   }
