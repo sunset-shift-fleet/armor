@@ -184,7 +184,7 @@ public class ShardWriter implements IShardWriter {
     Optional<ColumnFileWriter> opt = columnFileWriters.values().stream().filter(w -> w.getColumnId().equals(columnId)).findFirst();
     ColumnFileWriter columnFileWriter;
     ColumnShardId columnShardId = null;
-    if (opt.isEmpty()) {
+    if (!opt.isPresent()) {
       // The column name is not present for this shard, so lets create a new column shard by create a writer.
       columnShardId = new ColumnShardId(shardId, columnId);
       columnFileWriter = store.loadColumnWriter(columnShardId);

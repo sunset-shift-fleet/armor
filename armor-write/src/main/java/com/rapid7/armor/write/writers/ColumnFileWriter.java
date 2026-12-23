@@ -664,16 +664,16 @@ public class ColumnFileWriter implements AutoCloseable {
   public synchronized boolean delete(Object entity, long version, String instanceId) {
     int entityId;
     boolean hasStringIds = !entityDictionary.isEmpty();
-    if (entity instanceof String string) {
-      entityId = entityDictionary.getSurrogate(string);
-    } else if (entity instanceof Long long1) {
+    if (entity instanceof String) {
+      entityId = entityDictionary.getSurrogate((String) entity);
+    } else if (entity instanceof Long) {
       if (hasStringIds)
         throw new EntityIdTypeException("Exepected a string type for the entity id but got a numeric type");
-      entityId = long1.intValue();
-    } else if (entity instanceof Integer integer) {
+      entityId = ((Long) entity).intValue();
+    } else if (entity instanceof Integer) {
       if (hasStringIds)
         throw new EntityIdTypeException("Exepected a string type for the entity id but got a numeric type");
-      entityId = integer;
+      entityId = ((Integer) entity);
     } else
       throw new EntityIdTypeException("The entity type of " + entity.getClass().toString() + " is not supported for identity on entites");
     return delete(entityId, version, instanceId);
@@ -691,16 +691,16 @@ public class ColumnFileWriter implements AutoCloseable {
     Objects.requireNonNull(entity,"The entity parameter cannot be null");
     Integer entityInt = null;
     boolean hasStringIds = !entityDictionary.isEmpty();
-    if (entity instanceof String string) {
-      entityInt = entityDictionary.getSurrogate(string);
-    } else if (entity instanceof Long long1) {
+    if (entity instanceof String) {
+      entityInt = entityDictionary.getSurrogate((String) entity);
+    } else if (entity instanceof Long) {
       if (hasStringIds)
         throw new EntityIdTypeException("Exepected a string type for the entity id but got a numeric type");
-      entityInt = long1.intValue();
-    } else if (entity instanceof Integer integer) {
+      entityInt = ((Long) entity).intValue();
+    } else if (entity instanceof Integer) {
       if (hasStringIds)
         throw new EntityIdTypeException("Exepected a string type for the entity id but got a numeric type");
-      entityInt = integer;
+      entityInt = ((Integer) entity);
     } else
       throw new EntityIdTypeException("Entity uuids must be string, long or int not " + entity.getClass().getCanonicalName());
     return entityInt;

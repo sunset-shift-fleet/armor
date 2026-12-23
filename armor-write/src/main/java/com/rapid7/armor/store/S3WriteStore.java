@@ -43,6 +43,7 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -150,7 +151,7 @@ public class S3WriteStore implements WriteStore {
         ol = s3Client.listObjectsV2(lor);
         List<S3ObjectSummary> summaries = ol.getObjectSummaries();
         columnIds.addAll(summaries.stream()
-            .map(s -> Path.of(s.getKey()).getFileName().toString())
+            .map(s -> Paths.get(s.getKey()).getFileName().toString())
             .filter(n -> !n.contains(Constants.SHARD_METADATA))
             .map(ColumnId::new).collect(toList()));
         lor.setContinuationToken(ol.getNextContinuationToken());
@@ -338,7 +339,7 @@ public class S3WriteStore implements WriteStore {
       return;
     }
 
-    Path shardDstPath = Path.of(shardIdDst.shardIdPath());
+    Path shardDstPath = Paths.get(shardIdDst.shardIdPath());
     ListObjectsV2Result ol = s3Client.listObjectsV2(
         new ListObjectsV2Request()
             .withBucketName(bucket)
@@ -349,7 +350,7 @@ public class S3WriteStore implements WriteStore {
       return;
     }
 
-    Path shardSrcPath = Path.of(shardIdSrc.shardIdPath());
+    Path shardSrcPath = Paths.get(shardIdSrc.shardIdPath());
     ListObjectsV2Request srcRequest = new ListObjectsV2Request()
       .withBucketName(bucket)
       .withMaxKeys(10000)
@@ -377,12 +378,12 @@ public class S3WriteStore implements WriteStore {
                 bucket,
                 objectToCopy.getKey(),
                 bucket,
-                shardDstPath.resolve(shardSrcPath.relativize(Path.of(objectToCopy.getKey()))).toString()
+                shardDstPath.resolve(shardSrcPath.relativize(Paths.get(objectToCopy.getKey()))).toString()
             ).withNewObjectTagging(objectTagging)
         );
       }
       // TODO: Double check.
-      String transaction = Path.of(currentShardKey).getFileName().toString();
+      String transaction = Paths.get(currentShardKey).getFileName().toString();
       ArmorXact axact = new ArmorXact(transaction, "none", System.currentTimeMillis(), true);
       saveCurrentValues(shardIdDst, new DistXactRecord(axact, null));
       
@@ -580,7 +581,7 @@ public class S3WriteStore implements WriteStore {
   }
 
   private ShardId toShardId(String tenant, String table, Interval interval, Instant timestamp, String rawShard) {
-    String shardName = Path.of(rawShard).getFileName().toString();
+    String shardName = Paths.get(rawShard).getFileName().toString();
     int shardNum = Integer.parseInt(shardName.replace("shard-", ""));
     return ShardId.buildShardId(tenant, table, interval, timestamp, shardNum);
   }
@@ -693,7 +694,7 @@ public class S3WriteStore implements WriteStore {
     do {
       result = s3Client.listObjectsV2(lor);
       for (S3ObjectSummary summary : result.getObjectSummaries()) {
-        orgs.add(Path.of(summary.getKey()).getFileName().toString());
+        orgs.add(Paths.get(summary.getKey()).getFileName().toString());
       }
       lor.setContinuationToken(result.getNextContinuationToken());
     } while (result.isTruncated());
@@ -720,7 +721,7 @@ public class S3WriteStore implements WriteStore {
     // currentShardKey = armor-bucket/org1/tag/weekly/2021-04-12T00:00:00Z/15/4419aee7-4c45-433e-a2bd-5a71c1b3ec1b/
     
     if (!currentShardObjects.isEmpty()) {
-      Path currentShardObjectKey = Path.of(currentShardObjects.get(0).getKey());
+      Path currentShardObjectKey = Paths.get(currentShardObjects.get(0).getKey());
       Path currentShardName = shardSrcPath.relativize(currentShardObjectKey).getName(0);
       return shardSrcPath.resolve(currentShardName).toString();
     }
@@ -1004,7 +1005,7 @@ public class S3WriteStore implements WriteStore {
       
       ObjectListing objectListing = s3Client.listObjects(listObjectsRequest);
       if (!objectListing.getObjectSummaries().isEmpty()) {
-        String columnFullName = Path.of(objectListing.getObjectSummaries().get(0).getKey()).getFileName().toString().substring(1);
+        String columnFullName = Paths.get(objectListing.getObjectSummaries().get(0).getKey()).getFileName().toString().substring(1);
         return new ColumnId(columnFullName);
       }
       return null;

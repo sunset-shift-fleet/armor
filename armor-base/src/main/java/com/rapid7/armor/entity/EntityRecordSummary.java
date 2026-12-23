@@ -60,7 +60,8 @@ public class EntityRecordSummary {
   public boolean equals(Object other) {
     if (other == null)
       return false;
-    if (other instanceof EntityRecordSummary otherRecord) {
+    if (other instanceof EntityRecordSummary) {
+      EntityRecordSummary otherRecord = (EntityRecordSummary) other;
       return Objects.equals(id, otherRecord.id) && Objects.equals(numRows, otherRecord.numRows) && Objects.equals(version, otherRecord.version);
     }
     return false;

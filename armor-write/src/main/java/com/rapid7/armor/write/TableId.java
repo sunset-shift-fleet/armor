@@ -28,7 +28,8 @@ public class TableId {
   public boolean equals(Object other) {
     if (other == null)
       return false;
-    if (other instanceof TableId otherTableId) {
+    if (other instanceof TableId) {
+      TableId otherTableId = (TableId) other;
       return Objects.equals(tableName, otherTableId.tableName) && Objects.equals(tenant, otherTableId.tenant);
     }
     return false;

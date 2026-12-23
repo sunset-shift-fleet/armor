@@ -3,6 +3,7 @@ package com.rapid7.armor.write.writers;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.nio.file.attribute.FileAttribute;
 import java.util.UUID;
 
@@ -20,7 +21,7 @@ public class TempFileUtil {
     String tmpDir = System.getProperty("java.io.tmpdir");
     if (tmpDir == null)
       return null;
-    return Path.of(tmpDir);
+    return Paths.get(tmpDir);
   }
 
   public static Path createTempFile(String prefix, String suffix, FileAttribute<?>... attrs) throws IOException {
@@ -29,7 +30,7 @@ public class TempFileUtil {
     else {
        String random = UUID.randomUUID().toString();
        String file = prefix + "-" + random + suffix;
-       Path target = Path.of(tempFileLocation.toString(), file);
+       Path target = Paths.get(tempFileLocation.toString(), file);
        return Files.createFile(target, attrs);
     }
   }

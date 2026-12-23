@@ -1,9 +1,6 @@
 package com.rapid7.armor.xact;
 
-import java.io.Serial;
-
 public class XactError extends RuntimeException {
-  @Serial
   private static final long serialVersionUID = 887665872580865041L;
   private ArmorXact armorTransaction;
   private DistXactRecord baseline;
